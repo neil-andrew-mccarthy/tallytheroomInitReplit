@@ -3,20 +3,27 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: TallyTheRoom event registration and lead management API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: workspace
+  - name: dashboard
+  - name: events
+  - name: contacts
+  - name: deals
+  - name: campaigns
+  - name: activity
+  - name: public
+  - name: import
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +31,793 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /workspace:
+    get:
+      operationId: getWorkspace
+      tags: [workspace]
+      summary: Get the current workspace
+      responses:
+        "200":
+          description: Workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+        "404":
+          description: Workspace not created
+    post:
+      operationId: createWorkspace
+      tags: [workspace]
+      summary: Create the current user's workspace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceInput"
+      responses:
+        "201":
+          description: Created workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+        "409":
+          description: Workspace already exists
+    patch:
+      operationId: updateWorkspace
+      tags: [workspace]
+      summary: Update workspace settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkspaceUpdate"
+      responses:
+        "200":
+          description: Updated workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workspace"
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: Get dashboard metrics and activity
+      parameters:
+        - in: query
+          name: range
+          schema:
+            type: integer
+            enum: [30, 90, 365]
+            default: 30
+      responses:
+        "200":
+          description: Dashboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+  /events:
+    get:
+      operationId: getEvents
+      tags: [events]
+      summary: List workspace events
+      responses:
+        "200":
+          description: Events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Event"
+    post:
+      operationId: createEvent
+      tags: [events]
+      summary: Create an event draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventInput"
+      responses:
+        "201":
+          description: Created event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+  /events/{eventId}:
+    parameters:
+      - $ref: "#/components/parameters/EventId"
+    get:
+      operationId: getEvent
+      tags: [events]
+      summary: Get an event
+      responses:
+        "200":
+          description: Event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "404":
+          description: Event not found
+    patch:
+      operationId: updateEvent
+      tags: [events]
+      summary: Update an event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventUpdate"
+      responses:
+        "200":
+          description: Updated event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+  /events/{eventId}/publish:
+    parameters:
+      - $ref: "#/components/parameters/EventId"
+    post:
+      operationId: publishEvent
+      tags: [events]
+      summary: Publish an event
+      responses:
+        "200":
+          description: Published event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+  /events/{eventId}/close:
+    parameters:
+      - $ref: "#/components/parameters/EventId"
+    post:
+      operationId: closeEvent
+      tags: [events]
+      summary: Close an event and mark unchecked attendees as no-shows
+      responses:
+        "200":
+          description: Closed event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+  /events/{eventId}/registrations:
+    parameters:
+      - $ref: "#/components/parameters/EventId"
+    get:
+      operationId: getEventRegistrations
+      tags: [events]
+      summary: List event registrations
+      responses:
+        "200":
+          description: Registrations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Registration"
+    post:
+      operationId: createRegistration
+      tags: [events]
+      summary: Add an attendee manually
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationInput"
+      responses:
+        "201":
+          description: Created registration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Registration"
+        "409":
+          description: Event is full
+  /registrations/{registrationId}:
+    parameters:
+      - name: registrationId
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      operationId: updateRegistration
+      tags: [events]
+      summary: Update a registration status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationUpdate"
+      responses:
+        "200":
+          description: Updated registration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Registration"
+  /contacts:
+    get:
+      operationId: getContacts
+      tags: [contacts]
+      summary: List and search contacts
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: warmth
+          schema:
+            type: string
+            enum: [hot, warm, cold]
+      responses:
+        "200":
+          description: Contacts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Contact"
+    post:
+      operationId: createContact
+      tags: [contacts]
+      summary: Add a contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactInput"
+      responses:
+        "201":
+          description: Created contact
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contact"
+        "409":
+          description: Contact email already exists
+  /contacts/{contactId}:
+    parameters:
+      - name: contactId
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      operationId: updateContact
+      tags: [contacts]
+      summary: Update a contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactUpdate"
+      responses:
+        "200":
+          description: Updated contact
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contact"
+  /deals:
+    get:
+      operationId: getDeals
+      tags: [deals]
+      summary: List pipeline deals
+      responses:
+        "200":
+          description: Deals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Deal"
+    post:
+      operationId: createDeal
+      tags: [deals]
+      summary: Create a deal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DealInput"
+      responses:
+        "201":
+          description: Created deal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deal"
+  /deals/{dealId}:
+    parameters:
+      - name: dealId
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      operationId: updateDeal
+      tags: [deals]
+      summary: Move a deal to another stage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DealUpdate"
+      responses:
+        "200":
+          description: Updated deal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deal"
+  /campaigns:
+    get:
+      operationId: getCampaigns
+      tags: [campaigns]
+      summary: List campaign drafts
+      responses:
+        "200":
+          description: Campaigns
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Campaign"
+    post:
+      operationId: createCampaign
+      tags: [campaigns]
+      summary: Save a campaign draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CampaignInput"
+      responses:
+        "201":
+          description: Saved campaign
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Campaign"
+  /activity:
+    get:
+      operationId: getActivity
+      tags: [activity]
+      summary: Get recent staff activity
+      responses:
+        "200":
+          description: Activity entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityEntry"
+  /public/{orgSlug}/{eventSlug}:
+    parameters:
+      - name: orgSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventSlug
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getPublicEvent
+      tags: [public]
+      summary: Get a published public event page
+      responses:
+        "200":
+          description: Public event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicEvent"
+        "404":
+          description: Event not found
+  /public/{orgSlug}/{eventSlug}/register:
+    parameters:
+      - name: orgSlug
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: eventSlug
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: registerForPublicEvent
+      tags: [public]
+      summary: Register for a public event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicRegistrationInput"
+      responses:
+        "201":
+          description: Registration result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicRegistrationResult"
+        "409":
+          description: Event is full and waitlist is disabled
+  /import/preview:
+    post:
+      operationId: previewContactImport
+      tags: [import]
+      summary: Preview a CSV import and suggest column mapping
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportPreviewInput"
+      responses:
+        "200":
+          description: Import preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportPreview"
+  /import/commit:
+    post:
+      operationId: commitContactImport
+      tags: [import]
+      summary: Import mapped contacts and merge duplicates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportCommitInput"
+      responses:
+        "200":
+          description: Import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
 components:
+  parameters:
+    EventId:
+      name: eventId
+      in: path
+      required: true
+      schema:
+        type: integer
   schemas:
     HealthStatus:
       type: object
       properties:
-        status:
-          type: string
-      required:
-        - status
+        status: { type: string }
+      required: [status]
+    Workspace:
+      type: object
+      required: [id, name, slug, brandColour, timezone]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        slug: { type: string }
+        brandColour: { type: string }
+        timezone: { type: string }
+    WorkspaceInput:
+      type: object
+      required: [name, slug]
+      properties:
+        name: { type: string, minLength: 2 }
+        slug: { type: string, minLength: 2, pattern: "^[a-z0-9-]+$" }
+    WorkspaceUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 2 }
+        slug: { type: string, minLength: 2, pattern: "^[a-z0-9-]+$" }
+        brandColour: { type: string, pattern: "^#[0-9A-Fa-f]{6}$" }
+        timezone: { type: string }
+    Event:
+      type: object
+      required: [id, title, slug, startsAt, pricePence, capacity, waitlistEnabled, status, description, costPence, registered, attended, waitlisted, revenuePence, roiPct, createdAt]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        slug: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: ["string", "null"], format: date-time }
+        venue: { type: ["string", "null"] }
+        onlineUrl: { type: ["string", "null"] }
+        pricePence: { type: integer }
+        capacity: { type: integer }
+        waitlistEnabled: { type: boolean }
+        status: { type: string, enum: [draft, live, closed] }
+        description: { type: string }
+        costPence: { type: integer }
+        registered: { type: integer }
+        attended: { type: integer }
+        waitlisted: { type: integer }
+        revenuePence: { type: integer }
+        roiPct: { type: ["number", "null"] }
+        createdAt: { type: string, format: date-time }
+    EventInput:
+      type: object
+      required: [title, startsAt, pricePence, capacity]
+      properties:
+        title: { type: string, minLength: 3 }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: ["string", "null"], format: date-time }
+        venue: { type: ["string", "null"] }
+        onlineUrl: { type: ["string", "null"] }
+        pricePence: { type: integer, minimum: 0 }
+        capacity: { type: integer, minimum: 1 }
+        waitlistEnabled: { type: boolean, default: true }
+        description: { type: string }
+        costPence: { type: integer, minimum: 0 }
+    EventUpdate:
+      type: object
+      properties:
+        title: { type: string, minLength: 3 }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: ["string", "null"], format: date-time }
+        venue: { type: ["string", "null"] }
+        onlineUrl: { type: ["string", "null"] }
+        pricePence: { type: integer, minimum: 0 }
+        capacity: { type: integer, minimum: 1 }
+        waitlistEnabled: { type: boolean }
+        status: { type: string, enum: [draft, live, closed] }
+        description: { type: string }
+        costPence: { type: integer, minimum: 0 }
+    Contact:
+      type: object
+      required: [id, firstName, lastName, email, tags, warmthScore, warmthStatus, registrationsCount, inHouseInterest, unsubscribed]
+      properties:
+        id: { type: integer }
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { type: string, format: email }
+        phone: { type: ["string", "null"] }
+        company: { type: ["string", "null"] }
+        jobTitle: { type: ["string", "null"] }
+        tags: { type: array, items: { type: string } }
+        warmthScore: { type: integer, minimum: 0, maximum: 100 }
+        warmthStatus: { type: string, enum: [hot, warm, cold] }
+        registrationsCount: { type: integer }
+        inHouseInterest: { type: boolean }
+        unsubscribed: { type: boolean }
+        lastActivityAt: { type: ["string", "null"], format: date-time }
+    ContactInput:
+      type: object
+      required: [firstName, lastName, email]
+      properties:
+        firstName: { type: string, minLength: 1 }
+        lastName: { type: string, minLength: 1 }
+        email: { type: string, format: email }
+        phone: { type: ["string", "null"] }
+        company: { type: ["string", "null"] }
+        jobTitle: { type: ["string", "null"] }
+        tags: { type: array, items: { type: string } }
+        inHouseInterest: { type: boolean }
+    ContactUpdate:
+      type: object
+      properties:
+        firstName: { type: string, minLength: 1 }
+        lastName: { type: string, minLength: 1 }
+        phone: { type: ["string", "null"] }
+        company: { type: ["string", "null"] }
+        jobTitle: { type: ["string", "null"] }
+        tags: { type: array, items: { type: string } }
+        inHouseInterest: { type: boolean }
+        unsubscribed: { type: boolean }
+    Registration:
+      type: object
+      required: [id, eventId, contactId, firstName, lastName, email, status, amountPaidPence, createdAt, warmthScore, inHouseInterest]
+      properties:
+        id: { type: integer }
+        eventId: { type: integer }
+        contactId: { type: integer }
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { type: string, format: email }
+        company: { type: ["string", "null"] }
+        status: { type: string, enum: [confirmed, waitlisted, cancelled, attended, no_show] }
+        amountPaidPence: { type: integer }
+        createdAt: { type: string, format: date-time }
+        warmthScore: { type: integer }
+        inHouseInterest: { type: boolean }
+    RegistrationInput:
+      type: object
+      required: [firstName, lastName, email]
+      properties:
+        firstName: { type: string, minLength: 1 }
+        lastName: { type: string, minLength: 1 }
+        email: { type: string, format: email }
+        company: { type: ["string", "null"] }
+        amountPaidPence: { type: integer, minimum: 0 }
+        inHouseInterest: { type: boolean }
+    PublicRegistrationInput:
+      type: object
+      required: [firstName, lastName, email]
+      properties:
+        firstName: { type: string, minLength: 1 }
+        lastName: { type: string, minLength: 1 }
+        email: { type: string, format: email }
+        phone: { type: ["string", "null"] }
+        company: { type: ["string", "null"] }
+        jobTitle: { type: ["string", "null"] }
+        inHouseInterest: { type: boolean }
+    RegistrationUpdate:
+      type: object
+      properties:
+        status: { type: string, enum: [confirmed, waitlisted, cancelled, attended, no_show] }
+        amountPaidPence: { type: integer, minimum: 0 }
+    PublicRegistrationResult:
+      type: object
+      required: [status, eventTitle, startsAt, venue]
+      properties:
+        status: { type: string, enum: [confirmed, waitlisted] }
+        eventTitle: { type: string }
+        startsAt: { type: string, format: date-time }
+        venue: { type: ["string", "null"] }
+    PublicEvent:
+      type: object
+      required: [organisationName, brandColour, title, description, startsAt, pricePence, capacity, placesLeft, waitlistEnabled]
+      properties:
+        organisationName: { type: string }
+        brandColour: { type: string }
+        title: { type: string }
+        description: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: ["string", "null"], format: date-time }
+        venue: { type: ["string", "null"] }
+        onlineUrl: { type: ["string", "null"] }
+        pricePence: { type: integer }
+        capacity: { type: integer }
+        placesLeft: { type: integer }
+        waitlistEnabled: { type: boolean }
+    Deal:
+      type: object
+      required: [id, contactId, contactName, title, valuePence, stage, createdAt]
+      properties:
+        id: { type: integer }
+        contactId: { type: integer }
+        contactName: { type: string }
+        company: { type: ["string", "null"] }
+        sourceEventId: { type: ["integer", "null"] }
+        eventTitle: { type: ["string", "null"] }
+        ownerName: { type: string }
+        title: { type: string }
+        valuePence: { type: integer }
+        stage: { type: string, enum: [new, contacted, proposal, won, lost] }
+        createdAt: { type: string, format: date-time }
+    DealInput:
+      type: object
+      required: [contactId, title, valuePence]
+      properties:
+        contactId: { type: integer }
+        sourceEventId: { type: ["integer", "null"] }
+        title: { type: string, minLength: 2 }
+        valuePence: { type: integer, minimum: 0 }
+        stage: { type: string, enum: [new, contacted, proposal, won, lost] }
+    DealUpdate:
+      type: object
+      properties:
+        title: { type: string, minLength: 2 }
+        valuePence: { type: integer, minimum: 0 }
+        stage: { type: string, enum: [new, contacted, proposal, won, lost] }
+    Campaign:
+      type: object
+      required: [id, subject, audience, recipientCount, status, createdAt]
+      properties:
+        id: { type: integer }
+        subject: { type: string }
+        audience: { type: string }
+        body: { type: string }
+        recipientCount: { type: integer }
+        status: { type: string, enum: [draft, scheduled, sent] }
+        scheduledAt: { type: ["string", "null"], format: date-time }
+        sentAt: { type: ["string", "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+    CampaignInput:
+      type: object
+      required: [subject, body, audience]
+      properties:
+        subject: { type: string, minLength: 1 }
+        body: { type: string }
+        audience: { type: string }
+        scheduledAt: { type: ["string", "null"], format: date-time }
+    ActivityEntry:
+      type: object
+      required: [id, action, detail, actor, createdAt]
+      properties:
+        id: { type: integer }
+        action: { type: string }
+        detail: { type: string }
+        actor: { type: string }
+        createdAt: { type: string, format: date-time }
+    Dashboard:
+      type: object
+      required: [registrations, attendanceRate, noShowRate, pipelinePence, wonPence, upcomingEvents, hotLeads, topEvents, recentActivity]
+      properties:
+        registrations: { type: integer }
+        attendanceRate: { type: number }
+        noShowRate: { type: number }
+        pipelinePence: { type: integer }
+        wonPence: { type: integer }
+        upcomingEvents:
+          type: array
+          items: { $ref: "#/components/schemas/Event" }
+        hotLeads:
+          type: array
+          items: { $ref: "#/components/schemas/Contact" }
+        topEvents:
+          type: array
+          items: { $ref: "#/components/schemas/Event" }
+        recentActivity:
+          type: array
+          items: { $ref: "#/components/schemas/ActivityEntry" }
+    ImportPreviewInput:
+      type: object
+      required: [csv]
+      properties:
+        csv: { type: string, minLength: 1 }
+    ImportPreview:
+      type: object
+      required: [headers, mapping, rows, totalRows, duplicates]
+      properties:
+        headers: { type: array, items: { type: string } }
+        mapping:
+          type: object
+          additionalProperties: { type: ["string", "null"] }
+        rows:
+          type: array
+          items:
+            type: object
+            additionalProperties: { type: string }
+        totalRows: { type: integer }
+        duplicates: { type: integer }
+    ImportCommitInput:
+      type: object
+      required: [csv, mapping]
+      properties:
+        csv: { type: string, minLength: 1 }
+        mapping:
+          type: object
+          additionalProperties: { type: ["string", "null"] }
+    ImportResult:
+      type: object
+      required: [created, updated, skipped]
+      properties:
+        created: { type: integer }
+        updated: { type: integer }
+        skipped: { type: integer }
 
