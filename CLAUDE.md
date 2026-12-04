@@ -203,3 +203,5 @@ Your job is to be the developer they would hire if they could afford a great one
 - New issues: a stray untracked file named `your` appeared in the project root. It holds one line (`export PATH="$HOME/.local/bin:$PATH" shell`), left over from a mistyped shell command. It was deliberately NOT committed. It can be deleted.
 - Still open: publishing on Replit fails at the Autoscale service step with no app crash in the logs.
 - Next session: delete `your`, retry publishing, and if it fails again switch the deployment type (Reserved VM, or static frontend plus API).
+
+- Publish retried and failed again on Autoscale. Changed `deploymentTarget` in `.replit` from `autoscale` to `gce` (Reserved VM). Result of publishing with this setting is not yet known.
