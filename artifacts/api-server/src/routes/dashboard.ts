@@ -101,6 +101,29 @@ router.get("/dashboard", async (req, res): Promise<void> => {
       ),
     );
   const eligible = Number(rollup?.attended ?? 0) + Number(rollup?.noShows ?? 0);
+
+  // Signups per day for the last 7 days (today included), in the workspace's timezone.
+  const timezone = organisation.timezone;
+  const dayKey = (time: number) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date(time));
+  const dayMs = 24 * 60 * 60 * 1000;
+  const last7Days = Array.from({ length: 7 }, (_, i) => dayKey(Date.now() - (6 - i) * dayMs));
+  const dailyRows = await db
+    .select({
+      date: sql<string>`to_char(${registrationsTable.createdAt} at time zone ${timezone}, 'YYYY-MM-DD')`,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(registrationsTable)
+    .where(
+      and(
+        eq(registrationsTable.organisationId, organisation.id),
+        gte(registrationsTable.createdAt, new Date(Date.now() - 8 * dayMs)),
+        sql`${registrationsTable.status} not in ('cancelled', 'waitlisted')`,
+      ),
+    )
+    .groupBy(sql`1`);
+  const countsByDay = new Map(dailyRows.map((row) => [row.date, Number(row.count)]));
+  const signupsLast7Days = last7Days.map((date) => ({ date, count: countsByDay.get(date) ?? 0 }));
   const deals = await db
     .select()
     .from(dealsTable)
@@ -135,6 +158,7 @@ router.get("/dashboard", async (req, res): Promise<void> => {
   res.json(
     GetDashboardResponse.parse({
       registrations: Number(rollup?.registrations ?? 0),
+      signupsLast7Days,
       attendanceRate: eligible ? Math.round((Number(rollup?.attended ?? 0) / eligible) * 100) : 0,
       noShowRate: eligible ? Math.round((Number(rollup?.noShows ?? 0) / eligible) * 100) : 0,
       pipelinePence,

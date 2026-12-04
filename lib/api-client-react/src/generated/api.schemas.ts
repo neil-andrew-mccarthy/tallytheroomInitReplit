@@ -406,8 +406,16 @@ export interface ActivityEntry {
   createdAt: string;
 }
 
+export type DashboardSignupsLast7DaysItem = {
+  /** YYYY-MM-DD in the workspace timezone */
+  date: string;
+  count: number;
+};
+
 export interface Dashboard {
   registrations: number;
+  /** Signups per day for the last 7 days (oldest first, today last) */
+  signupsLast7Days: DashboardSignupsLast7DaysItem[];
   attendanceRate: number;
   noShowRate: number;
   pipelinePence: number;

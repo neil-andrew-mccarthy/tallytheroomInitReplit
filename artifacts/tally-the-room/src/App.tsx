@@ -26,6 +26,7 @@ import type {
   ActivityEntry, Campaign, Contact, Deal, DealStage, Event, ImportPreview, Registration,
 } from '@workspace/api-client-react';
 import { Link, Redirect, Route, Router as WouterRouter, Switch, useLocation } from 'wouter';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const clerkPubKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
@@ -261,6 +262,7 @@ function DashboardPage() {
           <MetricCard title="Open pipeline" value={money(dashboard.pipelinePence)} meta="Potential training revenue" icon={<BarChart3 size={17} />} tint="indigo" trend="Keep conversations moving" />
           <MetricCard title="Revenue won" value={money(dashboard.wonPence)} meta="From event-led opportunities" icon={<ArrowUpRight size={17} />} tint="slate" trend="Built one session at a time" />
         </div>
+        <SignupsChart days={dashboard.signupsLast7Days} />
         <div className="dashboard-columns">
           <section className="panel upcoming-panel"><div className="panel-heading"><div><h2>Coming up</h2><p>Your next sessions, at a glance.</p></div><Link href="/events" className="small-link" data-testid="link-all-events">All events <ArrowRight size={14} /></Link></div>
             {dashboard.upcomingEvents.length ? <div className="upcoming-list">{dashboard.upcomingEvents.map((event) => <EventListRow key={event.id} event={event} />)}</div> : <EmptyState title="Your calendar is open" detail="Create an event and your upcoming sessions will appear here." action={<Link href="/events/new" className="small-link" data-testid="link-dashboard-add-event"><Plus size={14} /> Create an event</Link>} />}
@@ -278,6 +280,28 @@ function DashboardPage() {
       </div>}
     </QueryState>
   </div>;
+}
+
+function SignupsChart({ days }: { days: { date: string; count: number }[] }) {
+  const total = days.reduce((sum, day) => sum + day.count, 0);
+  // Dates arrive as YYYY-MM-DD; read them at midday UTC so the weekday never shifts.
+  const label = (date: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
+  const data = days.map((day) => ({ ...day, short: label(day.date, { weekday: 'short' }), long: label(day.date, { weekday: 'long', day: 'numeric', month: 'long' }) }));
+  const summary = data.map((day) => `${day.long}: ${day.count}`).join(', ');
+  return <section className="panel signups-panel" data-testid="panel-signups-7-days">
+    <div className="panel-heading"><div><h2>Signups, last 7 days</h2><p>New registrations each day, including today.</p></div><span className="signups-total" data-testid="text-signups-total">{total} {total === 1 ? 'signup' : 'signups'}</span></div>
+    <div className="signups-chart" role="img" aria-label={`Signups over the last 7 days. ${summary}.`}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: -24 }}>
+          <CartesianGrid vertical={false} stroke="#E5E7EB" />
+          <XAxis dataKey="short" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#64748B' }} />
+          <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#64748B' }} />
+          <Tooltip cursor={{ fill: '#F8FAFC' }} labelFormatter={(_, items) => items?.[0]?.payload?.long ?? ''} formatter={(value) => [value, 'Signups']} contentStyle={{ borderRadius: 8, border: '1px solid #E5E7EB', fontSize: 12, color: '#0F172A' }} />
+          <Bar dataKey="count" fill="#06B6D4" radius={[4, 4, 0, 0]} maxBarSize={40} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  </section>;
 }
 
 function MetricCard({ title, value, meta, icon, tint, trend }: { title: string; value: string; meta: string; icon: ReactNode; tint: string; trend: string }) {

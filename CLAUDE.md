@@ -203,3 +203,16 @@ Your job is to be the developer they would hire if they could afford a great one
 - New issues: two screen recordings (`Tally-Room-Dec-4-22-03-45.mp4`, `Tally-Room-Dec-4-22-06-54.mp4`) appeared in the project root. They were deliberately NOT committed, since video files do not belong in the repository. They can be deleted or moved.
 - Still open: publishing on Replit. Whether the Reserved VM setting works is unknown. A Reserved VM costs more than Autoscale.
 - Next session: click Publish in Replit and report the result. If it fails, paste the exact error so we can find the real cause. Ask the user what to do with the two .mp4 files.
+
+### 2026-12-04 — Session summary (evening)
+
+- Found the earlier notes were out of date: a later commit removed the unused film project, bumped vite to 7.3.8 (7.3.7 is blocked by Replit's package firewall) and set `.mp4` files to be ignored. `.replit` `deploymentTarget` is now `cloudrun` (Autoscale), and Replit made a "Published your App" commit at 23:00. Whether that publish went live is still unconfirmed.
+- Confirmed the backend is TypeScript/Node.js (Express + Drizzle + PostgreSQL), as the requirements doc specifies. It was never meant to be .NET. The only C# files are Replit agent templates in `.local/skills/`.
+- Added a "Signups, last 7 days" bar chart to the Dashboard. The backend sends `signupsLast7Days` with the dashboard data, bucketed by the workspace's timezone. It excludes cancelled and waitlisted registrations, matching the Registrations card.
+- Added `scripts/dummy-data.sql` (3 events, 40 contacts, 56 registrations, all tagged `dummy-data`) and `scripts/remove-dummy-data.sql`. These are for the development database only; it was loaded and the chart backend returned the expected counts.
+- `pnpm run build` fails at `mockup-sandbox` unless `PORT` is set. This was already the case and is not related to the app.
+- Next: confirm in Replit whether the app is live; check the chart visually in the preview (needs login); decide what to do with the two `.mp4` files.
+
+### Lessons learned (evening)
+
+- Before trusting the session notes, check `git log`, because Replit and other tools may have made commits after the notes were written.

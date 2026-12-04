@@ -7,10 +7,13 @@
  */
 import type { ActivityEntry } from './activityEntry';
 import type { Contact } from './contact';
+import type { DashboardSignupsLast7DaysItem } from './dashboardSignupsLast7DaysItem';
 import type { Event } from './event';
 
 export interface Dashboard {
   registrations: number;
+  /** Signups per day for the last 7 days (oldest first, today last) */
+  signupsLast7Days: DashboardSignupsLast7DaysItem[];
   attendanceRate: number;
   noShowRate: number;
   pipelinePence: number;

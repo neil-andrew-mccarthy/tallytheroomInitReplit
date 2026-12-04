@@ -15,6 +15,7 @@ export * from './contactInput';
 export * from './contactUpdate';
 export * from './contactWarmthStatus';
 export * from './dashboard';
+export * from './dashboardSignupsLast7DaysItem';
 export * from './deal';
 export * from './dealInput';
 export * from './dealInputStage';

@@ -766,9 +766,18 @@ components:
         createdAt: { type: string, format: date-time }
     Dashboard:
       type: object
-      required: [registrations, attendanceRate, noShowRate, pipelinePence, wonPence, upcomingEvents, hotLeads, topEvents, recentActivity]
+      required: [registrations, attendanceRate, noShowRate, pipelinePence, wonPence, upcomingEvents, hotLeads, topEvents, recentActivity, signupsLast7Days]
       properties:
         registrations: { type: integer }
+        signupsLast7Days:
+          type: array
+          description: Signups per day for the last 7 days (oldest first, today last)
+          items:
+            type: object
+            required: [date, count]
+            properties:
+              date: { type: string, description: "YYYY-MM-DD in the workspace timezone" }
+              count: { type: integer }
         attendanceRate: { type: number }
         noShowRate: { type: number }
         pipelinePence: { type: integer }

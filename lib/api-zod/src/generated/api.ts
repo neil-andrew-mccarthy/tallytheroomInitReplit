@@ -97,6 +97,10 @@ export const getDashboardResponseHotLeadsItemWarmthScoreMax = 100;
 
 export const GetDashboardResponse = zod.object({
   "registrations": zod.int(),
+  "signupsLast7Days": zod.array(zod.object({
+  "date": zod.string().describe('YYYY-MM-DD in the workspace timezone'),
+  "count": zod.int()
+})).describe('Signups per day for the last 7 days (oldest first, today last)'),
   "attendanceRate": zod.number(),
   "noShowRate": zod.number(),
   "pipelinePence": zod.int(),

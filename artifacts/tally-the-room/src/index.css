@@ -382,6 +382,9 @@
 .metric-meta { display: block; margin-top: 3px; color: #97a1ad; font-size: 9px; }
 .metric-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 11px; padding-top: 8px; border-top: 1px solid #f0f2f4; color: #83908d; font-size: 8px; }
 .metric-bottom svg { color: #57a98b; }
+.signups-panel { padding: 17px; }
+.signups-total { font-size: 12px; font-weight: 600; color: #0F172A; white-space: nowrap; }
+.signups-chart { height: 180px; margin-top: 12px; }
 .dashboard-columns { display: grid; grid-template-columns: 1.28fr .92fr; gap: 13px; }
 .lower-columns { grid-template-columns: 1.28fr .92fr; }
 .upcoming-panel, .lead-panel, .revenue-panel, .activity-panel { padding: 17px 17px 0; min-width: 0; }
