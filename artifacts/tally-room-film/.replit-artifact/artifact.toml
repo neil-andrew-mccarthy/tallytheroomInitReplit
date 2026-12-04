@@ -1,0 +1,29 @@
+kind = "video"
+videoAspectRatio = "16:9"
+previewPath = "/tally-room-film/"
+title = "TallyTheRoom Film"
+description = "An animated overview of TallyTheRoom, the event registration and lead management platform for small UK training companies."
+version = "1.0.0"
+id = "artifacts/tally-room-film"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/tally-room-film/" ]
+localPort = 23296
+
+[services.development]
+run = "pnpm --filter @workspace/tally-room-film run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/tally-room-film", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/tally-room-film/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23296"
+BASE_PATH = "/tally-room-film/"
