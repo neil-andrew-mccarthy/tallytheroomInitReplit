@@ -9,7 +9,7 @@ import {
   UpdateWorkspaceResponse,
 } from "@workspace/api-zod";
 import { db, organisationsTable } from "@workspace/db";
-import { recordActivity } from "../lib/tally";
+import { getAccess, getOrganisationForUser, recordActivity } from "../lib/tally";
 import { requireAuth } from "../middlewares/requireAuth";
 
 const router: IRouter = Router();
@@ -17,11 +17,7 @@ router.use(requireAuth);
 
 router.get("/workspace", async (req, res): Promise<void> => {
   const userId = getAuth(req).userId!;
-  const [organisation] = await db
-    .select()
-    .from(organisationsTable)
-    .where(eq(organisationsTable.ownerClerkId, userId))
-    .limit(1);
+  const organisation = await getOrganisationForUser(userId);
 
   if (!organisation) {
     res.status(404).json({ error: "Create your workspace to get started" });
@@ -52,7 +48,7 @@ router.post("/workspace", async (req, res): Promise<void> => {
     .from(organisationsTable)
     .where(eq(organisationsTable.ownerClerkId, userId))
     .limit(1);
-  if (existingOwner) {
+  if (existingOwner || (await getOrganisationForUser(userId))) {
     res.status(409).json({ error: "This account already has a workspace" });
     return;
   }
@@ -96,15 +92,16 @@ router.patch("/workspace", async (req, res): Promise<void> => {
     return;
   }
   const userId = getAuth(req).userId!;
-  const [organisation] = await db
-    .select()
-    .from(organisationsTable)
-    .where(eq(organisationsTable.ownerClerkId, userId))
-    .limit(1);
-  if (!organisation) {
+  const access = await getAccess(userId);
+  if (!access) {
     res.status(404).json({ error: "Workspace not found" });
     return;
   }
+  if (access.role === "registrar") {
+    res.status(403).json({ error: "Only an owner or admin can change workspace settings" });
+    return;
+  }
+  const organisation = access.organisation;
 
   if (parsed.data.slug) {
     const [slugTaken] = await db

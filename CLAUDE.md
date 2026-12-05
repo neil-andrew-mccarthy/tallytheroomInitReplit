@@ -216,3 +216,30 @@ Your job is to be the developer they would hire if they could afford a great one
 ### Lessons learned (evening)
 
 - Before trusting the session notes, check `git log`, because Replit and other tools may have made commits after the notes were written.
+
+### 2026-12-05 — Session summary
+
+- Fixed: "Sarah Morgan" was hardcoded in the sidebar, dashboard greeting and Team access. They now show the signed-in person's real name and role (read from Clerk).
+- Built team access: new `team_members` table, `/api/team` routes (list, add, change role, remove) in `artifacts/api-server/src/routes/team.ts`, and a working Settings → Team access section. Roles: Owner (adds admins and registrars), Admin (manages registrars, can edit workspace settings), Registrar (day-to-day work only; cannot change settings or see the team list). Limits are enforced on the server.
+- Invited people are matched by email the first time they sign in (`getAccess` in `lib/tally.ts`). All data routes still call `getOrganisationForUser`, which now understands team members.
+- API spec updated (`lib/api-spec/openapi.yaml`) and client/validation code regenerated with `pnpm run codegen` in `lib/api-spec`.
+- Restyled the whole app Slack-style: aubergine sidebar, teal `#14B8A6` accents, lavender-tinted surfaces, Lato font, text enlarged 2–3px, 👋 in the greeting. Only `index.css` (plus the greeting) changed.
+
+### New issues / not yet verified
+
+- The team feature and signed-in screens were NOT tested in a browser (they sit behind Clerk login). Only typecheck, builds and the public landing page were checked.
+- The new `team_members` table exists in the DEVELOPMENT database only (`pnpm --filter @workspace/db run push`). Confirm it exists in the published database before relying on team access in production.
+- No invitation email is sent. Tell the person to sign up with the email you added.
+- Larger text may be tight in small spots (table headers, badges). Check the signed-in pages and fix anything that overlaps.
+- Still open from before: confirm the Replit publish is live; decide what to do with the two `.mp4` files in the project root.
+
+### Next session
+
+- Log in as the owner, add a second email as Registrar, sign in as them, and check: they see the workspace, cannot save settings, and don't see the team list. Then try Admin.
+- Look over every signed-in page for the new design and report anything off.
+- Check the published app has the `team_members` table.
+
+### Lessons learned (this session)
+
+- Generated API code is committed to the repo, so run codegen and commit the result whenever the API spec changes.
+- When a design brief contradicts itself (purple vs teal), combine them and say so, rather than asking.

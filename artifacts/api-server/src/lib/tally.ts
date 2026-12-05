@@ -1,4 +1,4 @@
-import { getAuth } from "@clerk/express";
+import { clerkClient, getAuth } from "@clerk/express";
 import type { Request } from "express";
 import { and, desc, eq, sql } from "drizzle-orm";
 import {
@@ -9,6 +9,7 @@ import {
   eventsTable,
   organisationsTable,
   registrationsTable,
+  teamMembersTable,
 } from "@workspace/db";
 
 type Event = typeof eventsTable.$inferSelect;
@@ -20,13 +21,47 @@ export function userIdFromRequest(req: Request): string {
   return userId;
 }
 
-export async function getOrganisationForUser(userId: string) {
-  const [organisation] = await db
+export type Role = "owner" | "admin" | "registrar";
+
+// Works out which workspace a signed-in person belongs to and what they may do.
+// Owners come from the organisation itself; everyone else from the team list.
+export async function getAccess(userId: string) {
+  const [owned] = await db
     .select()
     .from(organisationsTable)
     .where(eq(organisationsTable.ownerClerkId, userId))
     .limit(1);
-  return organisation ?? null;
+  if (owned) return { organisation: owned, role: "owner" as Role };
+
+  const findMember = async () => {
+    const [row] = await db
+      .select({ organisation: organisationsTable, role: teamMembersTable.role })
+      .from(teamMembersTable)
+      .innerJoin(organisationsTable, eq(organisationsTable.id, teamMembersTable.organisationId))
+      .where(eq(teamMembersTable.clerkUserId, userId))
+      .limit(1);
+    return row;
+  };
+  const known = await findMember();
+  if (known) return { organisation: known.organisation, role: known.role as Role };
+
+  // First sign-in of an invited person: match their email to the invite.
+  const user = await clerkClient.users.getUser(userId);
+  const emails = user.emailAddresses.map((e) => e.emailAddress.toLowerCase());
+  for (const email of emails) {
+    const linked = await db
+      .update(teamMembersTable)
+      .set({ clerkUserId: userId })
+      .where(and(eq(teamMembersTable.email, email), sql`${teamMembersTable.clerkUserId} is null`))
+      .returning({ id: teamMembersTable.id });
+    if (linked.length) break;
+  }
+  const joined = await findMember();
+  return joined ? { organisation: joined.organisation, role: joined.role as Role } : null;
+}
+
+export async function getOrganisationForUser(userId: string) {
+  return (await getAccess(userId))?.organisation ?? null;
 }
 
 export function warmthStatus(score: number): "hot" | "warm" | "cold" {

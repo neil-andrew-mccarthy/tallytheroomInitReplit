@@ -100,6 +100,64 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Dashboard"
+  /team:
+    get:
+      operationId: getTeam
+      tags: [workspace]
+      summary: Who I am in this workspace, and the team list
+      responses:
+        "200":
+          description: Team
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Team"
+    post:
+      operationId: addTeamMember
+      tags: [workspace]
+      summary: Give someone access (by email)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeamMemberInput"
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamMember"
+  /team/{memberId}:
+    patch:
+      operationId: updateTeamMember
+      tags: [workspace]
+      summary: Change a team member's role
+      parameters:
+        - { name: memberId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeamRoleInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamMember"
+    delete:
+      operationId: removeTeamMember
+      tags: [workspace]
+      summary: Remove a team member's access
+      parameters:
+        - { name: memberId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "204":
+          description: Removed
   /events:
     get:
       operationId: getEvents
@@ -546,6 +604,41 @@ components:
         slug: { type: string, minLength: 2, pattern: "^[a-z0-9-]+$" }
         brandColour: { type: string, pattern: "^#[0-9A-Fa-f]{6}$" }
         timezone: { type: string }
+    TeamMember:
+      type: object
+      required: [id, name, email, role, joined]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [owner, admin, registrar] }
+        joined: { type: boolean, description: "Has signed in at least once" }
+    TeamMemberInput:
+      type: object
+      required: [name, email, role]
+      properties:
+        name: { type: string, minLength: 1 }
+        email: { type: string, format: email }
+        role: { type: string, enum: [admin, registrar] }
+    TeamRoleInput:
+      type: object
+      required: [role]
+      properties:
+        role: { type: string, enum: [admin, registrar] }
+    Team:
+      type: object
+      required: [me, members]
+      properties:
+        me:
+          type: object
+          required: [name, email, role]
+          properties:
+            name: { type: string }
+            email: { type: string }
+            role: { type: string, enum: [owner, admin, registrar] }
+        members:
+          type: array
+          items: { $ref: "#/components/schemas/TeamMember" }
     Event:
       type: object
       required: [id, title, slug, startsAt, pricePence, capacity, waitlistEnabled, status, description, costPence, registered, attended, waitlisted, revenuePence, roiPct, createdAt]

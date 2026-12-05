@@ -14,11 +14,11 @@ import {
   getGetActivityQueryKey, getGetCampaignsQueryKey, getGetContactsQueryKey,
   getGetDashboardQueryKey, getGetDealsQueryKey, getGetEventQueryKey,
   getGetEventRegistrationsQueryKey, getGetEventsQueryKey, getGetPublicEventQueryKey,
-  getGetWorkspaceQueryKey, useCloseEvent, useCommitContactImport, useCreateCampaign,
+  getGetTeamQueryKey, getGetWorkspaceQueryKey, useAddTeamMember, useCloseEvent, useCommitContactImport, useCreateCampaign,
   useCreateContact, useCreateDeal, useCreateEvent, useCreateRegistration, useCreateWorkspace,
   useGetActivity, useGetCampaigns, useGetContacts, useGetDashboard, useGetDeals,
   useGetEvent, useGetEventRegistrations, useGetEvents, useGetPublicEvent,
-  useGetWorkspace, useHealthCheck, usePreviewContactImport, usePublishEvent,
+  useGetTeam, useGetWorkspace, useHealthCheck, useRemoveTeamMember, useUpdateTeamMember, usePreviewContactImport, usePublishEvent,
   useRegisterForPublicEvent, useUpdateContact, useUpdateDeal, useUpdateEvent, useUpdateRegistration,
   useUpdateWorkspace,
 } from '@workspace/api-client-react';
@@ -205,6 +205,8 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const workspace = useGetWorkspace();
   const health = useHealthCheck();
+  const team = useGetTeam();
+  const me = team.data?.me;
   const org = workspace.data;
   const name = org?.name || 'Your workspace';
   const selected = location === '/' ? '/dashboard' : location;
@@ -220,7 +222,7 @@ function WorkspaceFrame({ children }: { children: ReactNode }) {
       <nav className="sidebar-nav"><Link href="/import" className={`nav-link ${selected === '/import' ? 'nav-active' : ''}`} onClick={() => setMobileOpen(false)} data-testid="link-nav-import"><FileUp size={17} strokeWidth={1.8} /><span>Import contacts</span></Link><Link href="/settings" className={`nav-link ${selected === '/settings' ? 'nav-active' : ''}`} onClick={() => setMobileOpen(false)} data-testid="link-nav-settings"><Settings2 size={17} strokeWidth={1.8} /><span>Settings</span></Link></nav>
       <div className="sidebar-spacer" />
       <Link href="/events/new" className="sidebar-cta" data-testid="link-sidebar-new-event"><span><Plus size={16} /></span><b>Create an event</b><kbd>⌘ N</kbd></Link>
-      <div className="sidebar-bottom"><div className="connection-state"><span className={health.isError ? 'offline-dot' : 'live-dot'} />{health.isError ? 'Connection issue' : 'All systems ready'}</div><button className="profile-button" onClick={() => setMenuOpen(!menuOpen)} data-testid="button-profile"><span className="profile-avatar">S</span><span><b>Sarah Morgan</b><small>Workspace owner</small></span><MoreHorizontal size={17} /></button></div>
+      <div className="sidebar-bottom"><div className="connection-state"><span className={health.isError ? 'offline-dot' : 'live-dot'} />{health.isError ? 'Connection issue' : 'All systems ready'}</div><button className="profile-button" onClick={() => setMenuOpen(!menuOpen)} data-testid="button-profile"><span className="profile-avatar">{initials(me?.name || '…').slice(0, 1)}</span><span><b>{me?.name || 'Loading…'}</b><small>{me ? roleLabel(me.role) : ''}</small></span><MoreHorizontal size={17} /></button></div>
     </aside>
     {mobileOpen && <button className="sidebar-scrim" onClick={() => setMobileOpen(false)} aria-label="Close navigation" data-testid="button-close-sidebar-scrim" />}
     <div className="main-area"><header className="topbar"><button className="mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open menu" data-testid="button-open-menu"><Menu size={19} /></button><div className="breadcrumbs"><span>{name}</span><ChevronRight size={14} /><b>{navItems.find((item) => selected.startsWith(item.href))?.label || (selected === '/import' ? 'Import contacts' : selected.startsWith('/settings') ? 'Settings' : selected === '/events/new' ? 'New event' : 'Event details')}</b></div><div className="topbar-right"><button className="topbar-icon" aria-label="Notifications" onClick={() => setLocation('/activity')} data-testid="button-notifications"><Bell size={17} /><i /></button><span className="topbar-divider" /><button className="topbar-help" aria-expanded={helpOpen} onClick={() => setHelpOpen(!helpOpen)} data-testid="button-help"><CircleHelp size={16} /><span>Help</span></button>{helpOpen && <div className="help-popover"><b>Need a hand?</b><p>Start with your events, follow the people who show interest, and keep a note of what works.</p><Link href="/activity" onClick={() => setHelpOpen(false)} data-testid="link-help-activity">See recent activity <ArrowRight size={13} /></Link></div>}</div></header><main className="workspace-main page-enter">{children}</main></div>
@@ -249,11 +251,12 @@ function DashboardPage() {
   const [range, setRange] = useState<'30' | '90' | '365'>('30');
   const q = useGetDashboard({ range: Number(range) as 30 | 90 | 365 });
   const dashboard = q.data;
+  const firstName = useGetTeam().data?.me.name.split(' ')[0];
   const today = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).toUpperCase();
   const greeting = new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening';
   const retry = () => q.refetch();
   return <div>
-    <PageTitle eyebrow={`${today} · YOUR WORKSPACE`} title={`${greeting}, Sarah`} description="Here’s what’s happening with your events and people." action={<div className="title-actions"><select value={range} onChange={(e) => setRange(e.target.value as '30' | '90' | '365')} className="select-control" aria-label="Date range" data-testid="select-dashboard-range"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select><Link href="/events/new" className="btn btn-primary" data-testid="link-create-event"><Plus size={16} /> New event</Link></div>} />
+    <PageTitle eyebrow={`${today} · YOUR WORKSPACE`} title={firstName ? `${greeting}, ${firstName} 👋` : greeting} description="Here’s what’s happening with your events and people." action={<div className="title-actions"><select value={range} onChange={(e) => setRange(e.target.value as '30' | '90' | '365')} className="select-control" aria-label="Date range" data-testid="select-dashboard-range"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select><Link href="/events/new" className="btn btn-primary" data-testid="link-create-event"><Plus size={16} /> New event</Link></div>} />
     <QueryState loading={q.isLoading} error={q.isError} retry={retry} hasData={!!dashboard}>
       {dashboard && <div className="dashboard-content">
         <div className="metric-grid">
@@ -547,11 +550,40 @@ function ActivityPage() {
   return <div><PageTitle eyebrow="THE WORK IN MOTION" title="Activity" description="A simple shared history of your events, registrations and follow-ups." /><QueryState loading={q.isLoading} error={q.isError} retry={() => q.refetch()} hasData={entries.length > 0} empty={<EmptyState title="Nothing to catch up on" detail="Once you publish events and welcome people in, activity will collect here." />}><section className="panel activity-page-panel"><div className="activity-date-heading"><span>RECENT</span><span>{entries.length} updates</span></div>{entries.map((entry) => <ActivityRow key={entry.id} entry={entry} />)}</section></QueryState></div>;
 }
 
+const roleLabel = (role: string) => role === 'owner' ? 'Workspace owner' : role === 'admin' ? 'Admin' : 'Registrar';
+
+function TeamAccess() {
+  const cache = useQueryClient();
+  const team = useGetTeam();
+  const add = useAddTeamMember();
+  const change = useUpdateTeamMember();
+  const remove = useRemoveTeamMember();
+  const [form, setForm] = useState({ name: '', email: '', role: 'registrar' as 'admin' | 'registrar' });
+  const [message, setMessage] = useState('');
+  const myRole = team.data?.me.role;
+  const canAddAdmins = myRole === 'owner';
+  const refresh = () => cache.invalidateQueries({ queryKey: getGetTeamQueryKey() });
+  const failed = () => setMessage('That didn’t work. Check the details, or you may not have permission for it.');
+  const canManage = (role: string) => myRole === 'owner' ? role !== 'owner' : myRole === 'admin' && role === 'registrar';
+  function submit(e: FormEvent) {
+    e.preventDefault(); setMessage('');
+    add.mutate({ data: form }, { onSuccess: () => { setForm({ name: '', email: '', role: 'registrar' }); refresh(); setMessage('Access added. They can now sign up or sign in with that email.'); }, onError: failed });
+  }
+  if (myRole === 'registrar') return <section className="panel settings-panel" id="team"><div className="panel-heading"><div><h2>Team access</h2><p>Your role is Registrar. Ask an owner or admin if you need more access.</p></div><UsersRound className="settings-card-icon" size={18} /></div></section>;
+  return <section className="panel settings-panel" id="team"><div className="panel-heading"><div><h2>Team access</h2><p>{canAddAdmins ? 'Add admins and registrars. Admins can manage registrars.' : 'Add and manage registrars.'}</p></div><UsersRound className="settings-card-icon" size={18} /></div>
+    {team.data?.members.map((m) => <div className="settings-info-row" key={`${m.role}-${m.id}`} data-testid={`row-team-${m.id}`}><div><b>{m.name}</b><small>{m.email}{m.role !== 'owner' && !m.joined ? ' · hasn’t signed in yet' : ''}</small></div>
+      {canManage(m.role) ? <div className="team-actions"><select className="select-control" value={m.role} aria-label={`Role for ${m.name}`} onChange={(e) => change.mutate({ memberId: m.id, data: { role: e.target.value as 'admin' | 'registrar' } }, { onSuccess: refresh, onError: failed })}><option value="registrar">Registrar</option>{canAddAdmins && <option value="admin">Admin</option>}</select><button className="text-action" onClick={() => { if (confirm(`Remove ${m.name}’s access?`)) remove.mutate({ memberId: m.id }, { onSuccess: refresh, onError: failed }); }} data-testid={`button-remove-team-${m.id}`}>Remove</button></div> : <span className="role-label">{roleLabel(m.role)}</span>}</div>)}
+    <form onSubmit={submit} className="team-add"><div className="settings-fields"><Field label="Name" required><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} data-testid="input-team-name" /></Field><Field label="Email" required><input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} data-testid="input-team-email" /></Field><Field label="Role"><select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as 'admin' | 'registrar' })} data-testid="select-team-role"><option value="registrar">Registrar — manages events and registrations</option>{canAddAdmins && <option value="admin">Admin — also manages registrars and settings</option>}</select></Field></div>
+      {message && <div className={message.startsWith('That') ? 'form-error' : 'form-success'} data-testid="text-team-message">{message}</div>}
+      <div className="settings-save"><span>They’ll see this workspace when they sign in with this email.</span><Button type="submit" disabled={add.isPending} data-testid="button-add-team">{add.isPending ? 'Adding…' : 'Add team member'}</Button></div></form></section>;
+}
+
 function SettingsPage() {
   const q = useGetWorkspace();
   const update = useUpdateWorkspace();
   const cache = useQueryClient();
   const workspace = q.data;
+  const isRegistrar = useGetTeam().data?.me.role === 'registrar';
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [timezone, setTimezone] = useState('Europe/London');
@@ -563,7 +595,7 @@ function SettingsPage() {
     update.mutate({ data: { name, slug: slugify(slug), timezone, brandColour } }, { onSuccess: () => { cache.invalidateQueries({ queryKey: getGetWorkspaceQueryKey() }); setMessage('Workspace details saved.'); }, onError: () => setMessage('We couldn’t save these settings. Check the workspace URL and try again.') });
   }
   return <div><PageTitle eyebrow="YOUR TEAM'S HOME" title="Settings" description="A few details that make this workspace yours." />
-    <QueryState loading={q.isLoading} error={q.isError} retry={() => q.refetch()} hasData={!!workspace}><div className="settings-layout"><aside className="settings-menu"><span className="settings-menu-heading">WORKSPACE</span><a href="#general" className="settings-menu-active" data-testid="link-settings-general"><Settings2 size={15} /> General</a><a href="#registration" data-testid="link-settings-registration"><Globe2 size={15} /> Registration pages</a><a href="#team" data-testid="link-settings-team"><UsersRound size={15} /> Team access</a></aside><div className="settings-main"><form className="panel settings-panel" onSubmit={submit} id="general"><div className="panel-heading"><div><h2>Workspace details</h2><p>Set the name and address people will see.</p></div><span className="workspace-avatar-large" style={{ background: `${brandColour}18`, color: brandColour }}>{initials(name || 'Tally')}</span></div><div className="settings-fields"><Field label="Workspace name" required><input required minLength={2} value={name} onChange={(e) => setName(e.target.value)} data-testid="input-setting-workspace-name" /></Field><Field label="Workspace URL" required><div className="url-input"><span>tallytheroom.co.uk/</span><input required value={slug} onChange={(e) => setSlug(slugify(e.target.value))} data-testid="input-setting-workspace-slug" /></div></Field><Field label="Timezone"><select value={timezone} onChange={(e) => setTimezone(e.target.value)} data-testid="select-setting-timezone"><option value="Europe/London">London (GMT/BST)</option><option value="Europe/Dublin">Dublin</option><option value="Europe/Paris">Paris</option><option value="UTC">UTC</option></select></Field><Field label="Brand colour"><div className="colour-input"><input type="color" value={brandColour} onChange={(e) => setBrandColour(e.target.value)} aria-label="Brand colour" data-testid="input-setting-brand-colour" /><input value={brandColour} onChange={(e) => setBrandColour(e.target.value)} pattern="^#[0-9A-Fa-f]{6}$" data-testid="input-setting-brand-hex" /></div></Field></div>{message && <div className={message.includes('couldn’t') ? 'form-error' : 'form-success'} data-testid="text-settings-message">{message}</div>}<div className="settings-save"><span>Changes apply to your public registration pages.</span><Button type="submit" disabled={update.isPending} data-testid="button-save-settings">{update.isPending ? 'Saving…' : 'Save changes'}</Button></div></form><section className="panel settings-panel" id="registration"><div className="panel-heading"><div><h2>Registration pages</h2><p>Public pages carry your workspace name and brand colour.</p></div><Globe2 className="settings-card-icon" size={18} /></div><div className="settings-info-row"><div><b>Public event pages</b><small>Published events can be shared using their registration link.</small></div><span className="status-pill status-live">Available</span></div></section><section className="panel settings-panel" id="team"><div className="panel-heading"><div><h2>Team access</h2><p>Workspace membership is managed by your account sign-in.</p></div><UsersRound className="settings-card-icon" size={18} /></div><div className="settings-info-row"><div><b>Workspace owner</b><small>Sarah Morgan</small></div><span className="role-label">Owner</span></div></section></div></div></QueryState>
+    <QueryState loading={q.isLoading} error={q.isError} retry={() => q.refetch()} hasData={!!workspace}><div className="settings-layout"><aside className="settings-menu"><span className="settings-menu-heading">WORKSPACE</span><a href="#general" className="settings-menu-active" data-testid="link-settings-general"><Settings2 size={15} /> General</a><a href="#registration" data-testid="link-settings-registration"><Globe2 size={15} /> Registration pages</a><a href="#team" data-testid="link-settings-team"><UsersRound size={15} /> Team access</a></aside><div className="settings-main"><form className="panel settings-panel" onSubmit={submit} id="general"><div className="panel-heading"><div><h2>Workspace details</h2><p>Set the name and address people will see.</p></div><span className="workspace-avatar-large" style={{ background: `${brandColour}18`, color: brandColour }}>{initials(name || 'Tally')}</span></div><div className="settings-fields"><Field label="Workspace name" required><input required minLength={2} value={name} onChange={(e) => setName(e.target.value)} data-testid="input-setting-workspace-name" /></Field><Field label="Workspace URL" required><div className="url-input"><span>tallytheroom.co.uk/</span><input required value={slug} onChange={(e) => setSlug(slugify(e.target.value))} data-testid="input-setting-workspace-slug" /></div></Field><Field label="Timezone"><select value={timezone} onChange={(e) => setTimezone(e.target.value)} data-testid="select-setting-timezone"><option value="Europe/London">London (GMT/BST)</option><option value="Europe/Dublin">Dublin</option><option value="Europe/Paris">Paris</option><option value="UTC">UTC</option></select></Field><Field label="Brand colour"><div className="colour-input"><input type="color" value={brandColour} onChange={(e) => setBrandColour(e.target.value)} aria-label="Brand colour" data-testid="input-setting-brand-colour" /><input value={brandColour} onChange={(e) => setBrandColour(e.target.value)} pattern="^#[0-9A-Fa-f]{6}$" data-testid="input-setting-brand-hex" /></div></Field></div>{message && <div className={message.includes('couldn’t') ? 'form-error' : 'form-success'} data-testid="text-settings-message">{message}</div>}<div className="settings-save"><span>Changes apply to your public registration pages.</span><Button type="submit" disabled={update.isPending || isRegistrar} title={isRegistrar ? 'Only an owner or admin can change these' : undefined} data-testid="button-save-settings">{update.isPending ? 'Saving…' : 'Save changes'}</Button></div></form><section className="panel settings-panel" id="registration"><div className="panel-heading"><div><h2>Registration pages</h2><p>Public pages carry your workspace name and brand colour.</p></div><Globe2 className="settings-card-icon" size={18} /></div><div className="settings-info-row"><div><b>Public event pages</b><small>Published events can be shared using their registration link.</small></div><span className="status-pill status-live">Available</span></div></section><TeamAccess /></div></div></QueryState>
   </div>;
 }
 

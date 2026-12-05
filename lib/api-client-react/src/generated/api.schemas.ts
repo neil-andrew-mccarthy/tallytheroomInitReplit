@@ -40,6 +40,71 @@ export interface WorkspaceUpdate {
   timezone?: string;
 }
 
+export type TeamMemberRole = typeof TeamMemberRole[keyof typeof TeamMemberRole];
+
+
+export const TeamMemberRole = {
+  owner: 'owner',
+  admin: 'admin',
+  registrar: 'registrar',
+} as const;
+
+export interface TeamMember {
+  id: number;
+  name: string;
+  email: string;
+  role: TeamMemberRole;
+  /** Has signed in at least once */
+  joined: boolean;
+}
+
+export type TeamMemberInputRole = typeof TeamMemberInputRole[keyof typeof TeamMemberInputRole];
+
+
+export const TeamMemberInputRole = {
+  admin: 'admin',
+  registrar: 'registrar',
+} as const;
+
+export interface TeamMemberInput {
+  /** @minLength 1 */
+  name: string;
+  email: string;
+  role: TeamMemberInputRole;
+}
+
+export type TeamRoleInputRole = typeof TeamRoleInputRole[keyof typeof TeamRoleInputRole];
+
+
+export const TeamRoleInputRole = {
+  admin: 'admin',
+  registrar: 'registrar',
+} as const;
+
+export interface TeamRoleInput {
+  role: TeamRoleInputRole;
+}
+
+export type TeamMeRole = typeof TeamMeRole[keyof typeof TeamMeRole];
+
+
+export const TeamMeRole = {
+  owner: 'owner',
+  admin: 'admin',
+  registrar: 'registrar',
+} as const;
+
+export type TeamMe = {
+  name: string;
+  email: string;
+  role: TeamMeRole;
+};
+
+export interface Team {
+  me: TeamMe;
+  members: TeamMember[];
+}
+
 export type EventStatus = typeof EventStatus[keyof typeof EventStatus];
 
 

@@ -174,6 +174,76 @@ export const GetDashboardResponse = zod.object({
 
 
 /**
+ * @summary Who I am in this workspace, and the team list
+ */
+export const GetTeamResponse = zod.object({
+  "me": zod.object({
+  "name": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['owner', 'admin', 'registrar'])
+}),
+  "members": zod.array(zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['owner', 'admin', 'registrar']),
+  "joined": zod.boolean().describe('Has signed in at least once')
+}))
+})
+
+
+/**
+ * @summary Give someone access (by email)
+ */
+
+
+
+export const AddTeamMemberBody = zod.object({
+  "name": zod.string().min(1),
+  "email": zod.email(),
+  "role": zod.enum(['admin', 'registrar'])
+})
+
+export const AddTeamMemberResponse = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['owner', 'admin', 'registrar']),
+  "joined": zod.boolean().describe('Has signed in at least once')
+})
+
+
+/**
+ * @summary Change a team member's role
+ */
+export const UpdateTeamMemberParams = zod.object({
+  "memberId": zod.coerce.number().int()
+})
+
+export const UpdateTeamMemberBody = zod.object({
+  "role": zod.enum(['admin', 'registrar'])
+})
+
+export const UpdateTeamMemberResponse = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "role": zod.enum(['owner', 'admin', 'registrar']),
+  "joined": zod.boolean().describe('Has signed in at least once')
+})
+
+
+/**
+ * @summary Remove a team member's access
+ */
+export const RemoveTeamMemberParams = zod.object({
+  "memberId": zod.coerce.number().int()
+})
+
+export const RemoveTeamMemberResponse = zod.void()
+
+
+/**
  * @summary List workspace events
  */
 export const GetEventsResponseItem = zod.object({
