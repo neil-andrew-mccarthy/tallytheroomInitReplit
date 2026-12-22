@@ -185,7 +185,7 @@ Your job is to be the developer they would hire if they could afford a great one
 
 ### 2026-12-04 — Session summary
 
-- Built and checked the initial TallyTheRoom app. The public page loads, and the frontend and API builds pass.
+- Built and checked the initial TallytheroomInitReplit app. The public page loads, and the frontend and API builds pass.
 - Fixed the local preview startup issue by installing the missing frontend dependencies.
 - Publishing remains blocked after successful package installation, application builds, and image creation. Replit failed while creating the Autoscale service; the available logs did not show an application crash.
 - Created the public GitHub repository `neil-andrew-mccarthy/tallytheroom`, connected it as `origin`, and pushed the project’s `main` branch.
